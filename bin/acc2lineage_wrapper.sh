@@ -6,7 +6,7 @@
 # 3. NODESDMP - path to the nodes.dmp taxonomy file
 
 set -euo pipefail
-module purge && module load gcc/10.2.0 r/4.2.0
+module purge && module load r/4.2.0
 
 acc=$1
 
