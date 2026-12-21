@@ -4,6 +4,29 @@ Got sequences that need annotated with various BLAST programs? [Diamond](https:/
 
 ## Quick Start
 
+First install the dependencies listed under [Installation](#installation). Then, from the `annotater` folder, set your paths and run the small example:
+
+```
+export PATH="$PWD:$PWD/bin:$PATH"
+export PERL5LIB="$PWD/lib:$PERL5LIB"
+cd example
+Reann.pl -file e7.fa -config config.txt -folder annotater
+cut -f 1,4,5,7,8 annotater/ann.wTax.BE.report.txt
+```
+
+If it works, you will see that the example sequence matches human papillomavirus 16:
+
+```
+seqID	pid	coverage	accession	desc
+e7	100.000	100	NC_001526.4	Human papillomavirus type 16, complete genome
+```
+
+See [example/README.md](example/README.md) for more about the example, including how to add taxonomy.
+
+### Run the tests
+
+Run these from the `annotater` folder, with `PATH` and `PERL5LIB` set as above. The tests need an internet connection.
+
 ```
 perl Makefile.PL
 make
@@ -12,16 +35,19 @@ make install   # show what install would do without installing: make install DES
 make realclean
 ```
 
-
 or use `prove`
+
 ```
 prove -rv t           # -v verbose
 prove t/Reann.t       # one file
 prove -v t/Reann.t    # list each test by name
 ```
+
 If you encounter errors check below for the necessary dependencies that are required.
 
-Run annotater: `Reann.pl -file YOURSEQUENCES.FA -config CONFIGFILE -tax -remotetax`. These options tell annotater to search your sequences against the list of searches in your configuration file and to lookup taxonomy information (`-tax`) for subject hits by querying NCBI (`-remotetax`). Your results are found in `annotator/ann.wTax.BE.report.txt` (tab-delimited text).
+### Run your own sequences
+
+Run annotater: `Reann.pl -file YOURSEQUENCES.FA -config CONFIGFILE -folder annotater -tax -remotetax`. These options tell annotater to search your sequences against the list of searches in your configuration file and to lookup taxonomy information (`-tax`) for subject hits by querying NCBI (`-remotetax`). Your results are found in `annotater/ann.wTax.BE.report.txt` (tab-delimited text). The `-folder` option names the output folder. Without it, the folder is called `annotator` (spelled with an "o").
 
 ## Installation
 

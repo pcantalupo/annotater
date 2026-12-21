@@ -12,5 +12,7 @@ t/tag-fasta/
 t/tag-fastq/
 t/tmp/
 t/annotator/
+example/annotator/
+example/annotater/
 t/test_*/
 local/
