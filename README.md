@@ -149,6 +149,23 @@ This will download the necessary NCBI Taxonomy files and create a file called `a
 
 You can build your own docker image by running `docker build -t annotater .` or you can download the annotater image from Docker Hub with `docker pull virushunter/annotater`
 
+#### Test an image that you built
+
+Run these from the `annotater` folder. The build copies your local code into the image, including uncommitted changes, and runs `make test`. The tests need an internet connection. The second half runs the small example from the [Quick Start](#quick-start):
+
+```
+docker build -t annotater .
+cd example
+rm -rf annotater    # remove old results, otherwise finished searches are skipped
+# Add '-tax -remotetax' to get taxonomy information for your hits
+docker run --rm -v "$PWD":"$PWD" -w "$PWD" annotater Reann.pl -file e7.fa -config config.txt -folder annotater
+cut -f 1,4,5,7,8 annotater/ann.wTax.BE.report.txt
+```
+
+If it works, you will see the same human papillomavirus 16 match as in the Quick Start.
+
+#### Run your own searches
+
 To run Annotater using the `e7.fa` example above, use the following command line but make sure to change the `/PATH/TO/BLASTDIR` as appropriate for your setup.
 
 `docker run --rm -ti -v $(pwd):$(pwd) -v /PATH/TO/BLASTDIR:/PATH/TO/BLASTDIR -w $(pwd) virushunter/annotater Reann.pl -file e7.fa -config config.txt -folder annotater -num_threads 4 -evalue 1e-50`
@@ -162,7 +179,7 @@ docker run --rm -ti -v $(pwd):$(pwd) -v /PATH/TO/BLASTDIR:/PATH/TO/BLASTDIR \
 -e TAXASQL=/PATH/TO/TAXONOMYDIR/accessionTaxa.sql \
 -e NAMESDMP=/PATH/TO/TAXONOMYDIR/names.dmp \
 -e NODESDMP=/PATH/TO/TAXONOMYDIR/nodes.dmp \
-virushunter/annotater Reann.pl -file e7.fa -config config.txt -folder annotater -num_threads 4 -evalue 1e-50
+virushunter/annotater Reann.pl -file e7.fa -config config.txt -folder annotater -num_threads 4 -evalue 1e-50 -tax
 ```
 
 ### Using Diamond

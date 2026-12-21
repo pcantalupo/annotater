@@ -33,7 +33,7 @@ RUN apt install -y libcurl4-openssl-dev
 RUN R -e "install.packages('taxonomizr')"
 
 # install Annotater
-RUN git clone https://github.com/pcantalupo/annotater
+COPY . /opt/annotater
 ENV PATH "$PATH:/opt/annotater:/opt/annotater/bin"
 ENV PERL5LIB "$PERL5LIB:/opt/annotater/lib"
 

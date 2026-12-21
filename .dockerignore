@@ -1,0 +1,17 @@
+**/.DS_Store
+.git
+local
+test
+Makefile
+Makefile.old
+MYMETA.*
+blib
+pm_to_blib
+
+# Old test output: if copied into the image, make test could skip searches and still pass
+t/annotator
+t/diffdir
+t/tag-fasta
+example/annotator
+example/annotater
+
