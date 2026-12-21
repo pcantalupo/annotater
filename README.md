@@ -12,6 +12,13 @@ make install   # show what install would do without installing: make install DES
 make realclean
 ```
 
+
+or use `prove`
+```
+prove -rv t           # -v verbose
+prove t/Reann.t       # one file
+prove -v t/Reann.t    # list each test by name
+```
 If you encounter errors check below for the necessary dependencies that are required.
 
 Run annotater: `Reann.pl -file YOURSEQUENCES.FA -config CONFIGFILE -tax -remotetax`. These options tell annotater to search your sequences against the list of searches in your configuration file and to lookup taxonomy information (`-tax`) for subject hits by querying NCBI (`-remotetax`). Your results are found in `annotator/ann.wTax.BE.report.txt` (tab-delimited text).
