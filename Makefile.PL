@@ -20,5 +20,6 @@ WriteMakefile(
                      bin/annotator.slurm.job bin/blastentropy.pl bin/blasttable2report.pl
                      bin/filterentropy.pl bin/gethits.pl bin/getvuseqs.pl )
                 ],
+  clean => {FILES => 't/annotator t/diffdir t/tag-fasta'},
   test => {TESTS => 't/*.t t/Report/*.t'}
 );

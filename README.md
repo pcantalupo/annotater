@@ -9,6 +9,7 @@ perl Makefile.PL
 make
 make test
 make install   # show what install would do without installing: make install DESTDIR=/tmp/annotater-test
+make realclean
 ```
 
 If you encounter errors check below for the necessary dependencies that are required.
