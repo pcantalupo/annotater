@@ -41,7 +41,7 @@ Install the following and make sure they are working before proceeding:
 + [NCBI Taxonomy database](https://ftp.ncbi.nih.gov/pub/taxonomy) (optional)
     + Build a local taxonomy database using [taxonomizr](https://github.com/sherrillmix/taxonomizr)
 
-Clone repository. Add the `annotater` directory path to your `PATH` and `PERL5LIB` variables. In addition, add `annotater/bin` directory path to your `PATH` variable. Set a `BLASTDB` environmental variable using a full path to the location of your BLAST databases (tilde `~` is not allowed in the path). All the BLAST databases need to be in the same folder unless you specify full paths in the configuration file.
+Clone repository. Add the `annotater` directory path to your `PATH` and `PERL5LIB` variables. In addition, add `annotater/bin` directory path to your `PATH` variable. Set a `BLASTDB` environmental variable using a full path to the location of your BLAST databases (tilde `~` is not allowed in the path). All the BLAST databases need to be in the same folder unless you specify paths in the configuration file.
 
 ## Configuration
 
@@ -71,7 +71,7 @@ Then download the [reference virus genomes BLAST database](https://ftp.ncbi.nlm.
 -exec blastn -db /PATH/TO/ref_viruses_rep_genomes
 ```
 
-You have to specify a full path to the database file unless you place the database files in your `$BLASTDB` directory. Then run Annotater with 4 threads and set an evalue cutoff of 1e-50.
+Specify a full path to the database file, or a path relative to the folder where you run `Reann.pl` (it must contain a `/`, such as `db/viruses` or `./viruses`). If the database files are in your `$BLASTDB` directory, the database name alone is enough. Then run Annotater with 4 threads and set an evalue cutoff of 1e-50.
 
 `Reann.pl -file e7.fa -config config.txt -num_threads 4 -evalue 1e-50`
 

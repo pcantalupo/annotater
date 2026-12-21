@@ -4,6 +4,9 @@ use strict;
 use warnings;
 use Getopt::Long qw(GetOptionsFromString);
 use File::Copy;
+use File::Glob qw(bsd_glob);
+use File::Spec;
+use Cwd;
 use SeqFile;
 use Blast;
 use Rapsearch;
@@ -63,6 +66,7 @@ sub new{
 	copy($self->{'file'},$self->{'folder'});
 	$self->{'file'}  = $f;
 	$self->{'config'} =~ s/^.+\\|^.+\///;
+	my $startdir = getcwd;
 	chdir($self->{'folder'});
 
 	my %seqFile = %{$self};
@@ -79,6 +83,17 @@ sub new{
           print "Tilde (~) are not allowed in database file paths. Use a full path instead.\n";
           exit;
         }
+		# Searches run inside the output folder. If a relative database path (one with a slash) is not
+		# found from there but is found from the start directory, rewrite it so it works from the output folder.
+		if (/\s-(?:db|d)\s+([^\/\s]\S*\/\S*)/) {
+			my $db = $1;
+			my @from_output = bsd_glob("$db*");
+			my @from_start  = bsd_glob("$startdir/$db*");
+			if (!@from_output && @from_start) {
+				my $newdb = File::Spec->abs2rel("$startdir/$db", getcwd);
+				s/(\s-(?:db|d)\s+)\S+/$1$newdb/;
+			}
+		}
 		if ($f[1] =~ /blast/) {
                   push(@programs, Blast->new($_,$self));
                 }
@@ -279,7 +294,7 @@ sub Taxonomy {
 
 	foreach my $db (keys %acc) {
 		print "\tGetting fasta seqs for $db\n";
-		(my $db_basename = $db) =~ s|^/.*/||;    # strip any absolute path to get basename
+		(my $db_basename = $db) =~ s|^.*/||;    # strip any path to get basename
 		my $gis_outfile = "$db_basename.gis.txt";
 		$self->{dbaccfile}{$db} = $gis_outfile;  # save the db accessions filename for getting lineage below
 		open (TMPOUT, ">", $gis_outfile) or die "Can't open $gis_outfile for writing: $!\n";
