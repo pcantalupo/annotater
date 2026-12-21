@@ -38,6 +38,6 @@ mapping so no local nor remote taxonomy queries will need to be made
 
 # Reann command line
 
-Reann.pl -file seqs.fa -config annotater.config -num_threads 1 -evalue 1e-5 -tax
+Reann.pl -file seqs.fa -config annotater.config -folder annotater -num_threads 1 -evalue 1e-5 -tax
 
 

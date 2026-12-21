@@ -67,7 +67,7 @@ Install the following and make sure they are working before proceeding:
 + [NCBI Taxonomy database](https://ftp.ncbi.nih.gov/pub/taxonomy) (optional)
     + Build a local taxonomy database using [taxonomizr](https://github.com/sherrillmix/taxonomizr)
 
-Clone repository. Add the `annotater` directory path to your `PATH` and `PERL5LIB` variables. In addition, add `annotater/bin` directory path to your `PATH` variable. Set a `BLASTDB` environmental variable using a full path to the location of your BLAST databases (tilde `~` is not allowed in the path). All the BLAST databases need to be in the same folder unless you specify paths in the configuration file.
+Clone repository. Add the `annotater` and `annotater/bin` directory paths to your `PATH` variable. In addition, add the `annotater/lib` directory path to your `PERL5LIB` variable. Set a `BLASTDB` environmental variable using a full path to the location of your BLAST databases (tilde `~` is not allowed in the path). All the BLAST databases need to be in the same folder unless you specify paths in the configuration file.
 
 ## Configuration
 
@@ -99,7 +99,7 @@ Then download the [reference virus genomes BLAST database](https://ftp.ncbi.nlm.
 
 Specify a full path to the database file, or a path relative to the folder where you run `Reann.pl` (it must contain a `/`, such as `db/viruses` or `./viruses`). If the database files are in your `$BLASTDB` directory, the database name alone is enough. Then run Annotater with 4 threads and set an evalue cutoff of 1e-50.
 
-`Reann.pl -file e7.fa -config config.txt -num_threads 4 -evalue 1e-50`
+`Reann.pl -file e7.fa -config config.txt -folder annotater -num_threads 4 -evalue 1e-50`
 
 Options such as `-num_threads` and `-evalue` will be applied to each Search in the configuration file.  The results are found in the file `./annotater/ann.wTax.BE.report.txt`. The fields and their descriptions are: 
 
@@ -130,7 +130,7 @@ Options such as `-num_threads` and `-evalue` will be applied to each Search in t
 ### Taxonomy module
 In the `e7.fa` example above, notice that columns 9 to 12 are `NULL` in the `report.txt` file. This is because we didn't tell Annotater to run the Taxonomy module. If you want taxonomy information about each subject such as type (i.e. bacteria, virus, etc...), virus family, species, genome type (i.e. ssRNA+, etc...), rerun the Annotater command line but this time add the parameter `-tax`. However, if you don't have a local NCBI Taxonomy database properly installed (see below), add the option `-remotetax` as well (this query NCBI for taxonomy info). Since Annotater kept track of what searches were completed, it will skip running BLASTN again on the sequence and start immediately on determining the taxonomy information. 
 
-`Reann.pl -file e7.fa -config config.txt -num_threads 4 -evalue 1e-50 -tax`
+`Reann.pl -file e7.fa -config config.txt -folder annotater -num_threads 4 -evalue 1e-50 -tax`
 
 ### NCBI Taxonomy database (optional)
 
@@ -151,7 +151,7 @@ You can build your own docker image by running `docker build -t annotater .` or 
 
 To run Annotater using the `e7.fa` example above, use the following command line but make sure to change the `/PATH/TO/BLASTDIR` as appropriate for your setup.
 
-`docker run --rm -ti -v $(pwd):$(pwd) -v /PATH/TO/BLASTDIR:/PATH/TO/BLASTDIR -w $(pwd) virushunter/annotater Reann.pl -file e7.fa -config config.txt -num_threads 4 -evalue 1e-50`
+`docker run --rm -ti -v $(pwd):$(pwd) -v /PATH/TO/BLASTDIR:/PATH/TO/BLASTDIR -w $(pwd) virushunter/annotater Reann.pl -file e7.fa -config config.txt -folder annotater -num_threads 4 -evalue 1e-50`
 
 If you want to run the Taxonomy module, you need to add a volume mount for your taxonomy directory that contains `accessionTaxa.sql`. Also, you need to set the environment variables pointing to the location of the taxonomy files. Here is the complete docker command (make sure to change the directory paths to match your setup)
 
@@ -162,7 +162,7 @@ docker run --rm -ti -v $(pwd):$(pwd) -v /PATH/TO/BLASTDIR:/PATH/TO/BLASTDIR \
 -e TAXASQL=/PATH/TO/TAXONOMYDIR/accessionTaxa.sql \
 -e NAMESDMP=/PATH/TO/TAXONOMYDIR/names.dmp \
 -e NODESDMP=/PATH/TO/TAXONOMYDIR/nodes.dmp \
-virushunter/annotater Reann.pl -file e7.fa -config config.txt -num_threads 4 -evalue 1e-50
+virushunter/annotater Reann.pl -file e7.fa -config config.txt -folder annotater -num_threads 4 -evalue 1e-50
 ```
 
 ### Using Diamond
@@ -196,18 +196,18 @@ In order to use Diamond, you need to add the `-type` parameter in the configurat
 
 ### Configuration file
 
-Line 122 - config file is removed. Remove this line so config file is kept in the output folder.
+`Reann->run()` removes the copy of the config file from the output folder when it finishes. To keep it, remove the `RM($self->{'config'})` call at the end of `run`.
 
 ### Restart file
 
-The Restart file defines the step that finished. The first value is the sequence file chunk (0-based). The second value is the step of pipeline (0-based). Each step is defined on one line in the annotator config file.
+The Restart file defines the step that finished. The first value is the sequence file chunk (0-based). The second value is the step of pipeline (0-based). Each step is defined on one line in the annotater config file.
 
 For example, if restart = 0,1 then this means that Step 2 of the first sequence file chunk finished and that Step 3 (0,2) needs to be run next. However, there are two exceptions to this rule:
 
 1. At the start of Reann->run(), a restart file is written that contains 0,0 which may seem like it means that Chunk 1/Step 1 finished. However, Step 1 still needs run and after it runs, the restart file is rewritten with 0,0 to indicate that Chunk 1/Step 1 is finished.
 2. At end of Reann->run(), the restart file is rewritten with value of X,0 where X is equal to number of Fasta chunks + 1.
 
-Let’s look at an example where there are three annotation steps. The restart file will look like the following before (line 109) and after (line 111) each step.
+Let’s look at an example where there are three annotation steps. The restart file will look like the following before and after each step.
 
 | Step | Beginning | End  |
 | ---- | --------- | ---- |
