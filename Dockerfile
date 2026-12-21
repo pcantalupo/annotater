@@ -21,10 +21,10 @@ RUN apt-get install --yes libxml-sax-expat-incremental-perl
 RUN cpanm XML::Simple
 
 # BLAST install - ftp does not work so using https
-RUN wget -v https://ftp.ncbi.nlm.nih.gov/blast/executables/blast+/2.13.0/ncbi-blast-2.13.0+-x64-linux.tar.gz
-RUN tar xvzf ncbi-blast-2.13.0+-x64-linux.tar.gz
-RUN rm ncbi-blast-2.13.0+-x64-linux.tar.gz
-ENV PATH "$PATH:/opt/ncbi-blast-2.13.0+/bin"
+RUN wget -v https://ftp.ncbi.nlm.nih.gov/blast/executables/blast+/2.17.0/ncbi-blast-2.17.0+-x64-linux.tar.gz
+RUN tar xvzf ncbi-blast-2.17.0+-x64-linux.tar.gz
+RUN rm ncbi-blast-2.17.0+-x64-linux.tar.gz
+ENV PATH "$PATH:/opt/ncbi-blast-2.17.0+/bin"
 
 # install R taxonomizr for taxonomy support
 ENV DEBIAN_FRONTEND=noninteractive
