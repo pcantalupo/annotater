@@ -16,7 +16,6 @@ WriteMakefile(
     "Bio::DB::EUtilities" => 0,
   },
 
-  PMLIBDIRS => ['Annotator'],
   EXE_FILES => [qw( ./Reann.pl bin/add_nsf_field.pl bin/annotator.job
                      bin/annotator.slurm.job bin/blastentropy.pl bin/blasttable2report.pl
                      bin/filterentropy.pl bin/gethits.pl bin/getvuseqs.pl )
