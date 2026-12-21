@@ -73,7 +73,7 @@ sub run {
   my $out = $self->GetOutName($query, $i);
   if (!$restart) {
     my $cmd = join(' ', $self->{'command'}, '-q', $query, " > $out");
-    print $cmd, $/;
+    print "      $cmd\n";
     `$cmd`;
   } 
 

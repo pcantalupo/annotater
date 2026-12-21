@@ -65,7 +65,7 @@ sub run{
 	my %filter;
 	if(!$r){
 		my $cmd = join(' ',$self->{'command'},'-query',$in,'-out',$out);
-		print $cmd,$/;
+		print "      $cmd\n";
 		`$cmd`;
 	}
 	$self->Parse($out,\%filter);

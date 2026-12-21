@@ -73,7 +73,6 @@ sub new{
 	$self->{'seqs'} = new SeqFile(\%seqFile);
 	my $file = shift;
 	open IN, $self->{'config'};
-	print $self->{'config'},$/;
 	while(<IN>){
 		next if $_ =~ /^\s+$|^\#/;
 		chomp;
@@ -115,19 +114,43 @@ sub new{
         }
         close ($version);
 
+	my $nseqs     = $self->{'seqs'}{'nseqs'} // 0;
+	my $nsearches = scalar @programs;
+	Section("Annotater");
+	print "Sequences : $self->{'file'} ($nseqs ", ($nseqs == 1 ? "sequence" : "sequences"), ")\n";
+	print "Config    : $self->{'config'} ($nsearches ", ($nsearches == 1 ? "search" : "searches"), ")\n";
+	print "Output    : $self->{'folder'}/\n";
+
 	$self->{'out'} = ();
 	bless $self,$class;
 	return $self;
+}
+# Print a section divider
+sub Section{
+	my $title = "== $_[0] ";
+	print "\n", $title, "=" x (64 - length($title)), "\n";
 }
 sub run{
 	my $self = shift;
 	my ($i,$p) = $self->Restart;   # $i is chunk number, $p is Program number
 	my $r = ($i || $p);
 	my @files = $self->{'seqs'}->GetFiles;
+	my $nprograms = scalar @{$self->{'programs'}};
+	Section("1. Search");
+	# searches finished by an earlier run
+	for(my $x = 0; $x <= $i && $x < scalar @files; $x++){
+		print "Chunk ", $x+1, " of ", scalar @files, "\n" if @files > 1;
+		for(my $y = 0; $y < $nprograms; $y++){
+			last if $x == $i && ($y > $p || !$r);
+			print $self->SearchLabel($y), " (already done, skipping)\n";
+		}
+	}
+	my $first = $i;
 	for(;$i < scalar @files; $i++){
-		print $files[$i],$/;
+		print "Chunk ", $i+1, " of ", scalar @files, "\n" if @files > 1 && $i > $first;
 		for(; $p < scalar @{$self->{'programs'}}; $p++){
 			my $f = $files[$i];
+			print $self->SearchLabel($p), "\n" if !$r;
 			my ($out,$filter) = $self->{'programs'}[$p]->run($f,$p,$r);
 			$r = 0;
 			$self->WriteRestart($i,$p);
@@ -142,6 +165,13 @@ sub run{
 	}
 
 	RM($self->{'config'});
+}
+# Text that identifies a search, i.e. [1/3] blastn against nt
+sub SearchLabel{
+	my ($self, $p) = @_;
+	my $program = $self->{'programs'}[$p];
+	my $db = $program->{'db'} // $program->{'d'};    # Rapsearch stores its database in 'd'
+	return "[" . ($p+1) . "/" . scalar(@{$self->{'programs'}}) . "] $program->{'exec'} against $db";
 }
 sub Restart{
 	my $self = shift;
@@ -212,7 +242,8 @@ sub PrintParams{
 sub Report{ # edit here to add get all
 	my $self = shift;
 	my @h = qw(seqID seq seqLength pid coverage e accession algorithm db qstart qend sstart ssend);
-	print "Report",$/;
+	Section("2. Report");
+	my ($nseqs, $nhits) = (0, 0);
 	my $d = $self->{'delim'};
 	my %blast;
 	my $out = $self->{'prefix'}.".".$self->{'output'};
@@ -234,6 +265,8 @@ sub Report{ # edit here to add get all
 		while(my $seq = $seqI->next_seq){
 			my $i = $seq->id;
 			my $reportline = "$d" x 9;      # HARD CODING!!! Be careful here
+			$nseqs++;
+			$nhits++ if $blast{$i};
 			$reportline = join($d,$blast{$i}{'pid'},$blast{$i}{'qc'},
 				$blast{$i}{'evalue'},$blast{$i}{'accession'},$blast{$i}{'algorithm'},
 				$blast{$i}{'db'},@{$blast{$i}{'pos'}}) if $blast{$i};
@@ -245,6 +278,8 @@ sub Report{ # edit here to add get all
 		while(my $seq = $seqI->next_seq){
 			my $i = $seq->id;
 			my $reportline = "$d" x 9;
+			$nseqs++;
+			$nhits++ if $blast{$i};
 			if(defined($blast{$i})){
 				foreach my $b (@{$blast{$i}}){
 					$reportline = join($d,$b->{'pid'},$b->{'qc'},
@@ -260,13 +295,14 @@ sub Report{ # edit here to add get all
 	}
 	close OUT;
 	$seqI = '';
+	print "$nhits of $nseqs sequences had a hit\n";
 	RM($self->{'file'});
 }
 
 sub Taxonomy {
 	my ($self, %args) = @_;
 
-	print "Taxonomy",$/;
+	Section("3. Taxonomy");
 
 	my $report = $self->{'prefix'}.".".$self->{'output'};
 	open IN, "<", $report;
@@ -293,7 +329,7 @@ sub Taxonomy {
 	}
 
 	foreach my $db (keys %acc) {
-		print "\tGetting fasta seqs for $db\n";
+		print "Getting hit sequences from $db\n";
 		(my $db_basename = $db) =~ s|^.*/||;    # strip any path to get basename
 		my $gis_outfile = "$db_basename.gis.txt";
 		$self->{dbaccfile}{$db} = $gis_outfile;  # save the db accessions filename for getting lineage below
@@ -318,13 +354,12 @@ sub Taxonomy {
 	# get lineage information
 	my $lt;
 	if ($self->{'tax'}) {
-	    print "\tStarting LocalTaxonomy - ";
         if ($self->{'remotetax'}) {
-            print "getting taxonomy solely from NCBI\n";
+            print "Looking up taxonomy at NCBI\n";
             $lt = LocalTaxonomy->new(remotetax => 1);
         }
         else {
-            print "getting taxonomy locally\n";
+            print "Looking up taxonomy in the local database\n";
             $lt = LocalTaxonomy->new();
 
             # for each db accession file, use taxonomizr to get lineage
@@ -346,7 +381,7 @@ sub Taxonomy {
         }
     }
     else {
-        print "\tSkipping LocalTaxonomy\n";
+        print "Taxonomy lookup skipped (add -tax to turn it on)\n";
     }
 
     foreach my $db ( keys %{ $self->{dbaccfile} } ) {
@@ -354,6 +389,7 @@ sub Taxonomy {
         unlink ($dbaccfile);
     }
 
+	my ($nhits, $ntax) = (0, 0);
 	seek IN, 0, 0;                  # seek to beginning of report file
 	<IN>;
 	while (<IN>) {
@@ -365,6 +401,7 @@ sub Taxonomy {
 
 		my $accession = $rf[6];
 		unless ($accession eq "") {
+			$nhits++;
 			($type, $family, $species, $genome) = ('NULL') x 4;
 			my $gi = (split (/\|/, $accession))[1];
 			if (!$gi) {
@@ -388,6 +425,7 @@ sub Taxonomy {
 				if ($lineage ne "") {
 					($type, $family, $species) = lineage2tfs($lineage);
 					$genome = get_genome_type($family);    # get genome type for the family (index 1 of array)
+					$ntax++ unless $lineage =~ /^NA(; NA)*$/;    # taxonomizr returns NAs for an unknown accession
               	}
 			}
 		}
@@ -401,13 +439,16 @@ sub Taxonomy {
 
 	}
 	close OUT;
+	print "$ntax of $nhits hits have taxonomy\n" if $self->{'tax'};
 
 	unlink ($report);
 }
 
 sub add_entropy {
-	print "Entropy\n";
   my ($self, %args) = @_;
+
+  Section("4. Entropy");
+  print "Calculating sequence entropy\n";
 
   my $refseqs = $self->{dbfastafile};
 
@@ -428,6 +469,14 @@ sub add_entropy {
 	foreach my $db ( keys %{ $self->{dbfastafile} } ) {
 		#print "\tDeleting db fastafile: ", $self->{dbfastafile}->{$db}, $/;
 		unlink ($self->{dbfastafile}->{$db});
+	}
+
+	Section("Done");
+	if (-s $entropyReport) {
+		print "Results: $self->{folder}/$entropyReport\n";
+	}
+	else {
+		print "The entropy step wrote no results. Results without entropy: $self->{folder}/$self->{taxout}\n";
 	}
 }
 

@@ -36,6 +36,7 @@ sub Chunk{
 			$seqO = new Bio::SeqIO(-file => ">$file", -format => 'fasta');
 		}
 		$seqO->write_seq($seq);
+		$self->{'nseqs'}++;
 	}
 	$seqO = '';
 	$seqI = '';
