@@ -211,6 +211,11 @@ In order to use Diamond, you need to add the `-type` parameter in the configurat
 ### Reann->Taxonomy()
 1. TBD
 
+### Reann->add_entropy()
+1. removes ann.wTax.BE.report.txt from an earlier run
+2. runs blastentropy.pl to create ann.wTax.BE.report.txt. If it fails, Reann.pl exits with an error and ann.wTax.report.txt has the results without entropy
+3. removes the fasta files of the hit sequences
+
 ### Configuration file
 
 `Reann->run()` removes the copy of the config file from the output folder when it finishes. To keep it, remove the `RM($self->{'config'})` call at the end of `run`.
