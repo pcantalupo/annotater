@@ -80,6 +80,7 @@ sub run {
   # run segmasker  
   my $command = $self->{program} . " -in " . $self->{seqfile} . " -infmt fasta";
   $self->{result} = `$command`;
+  die "segmasker failed (wait status $?): $command\n" if ($?);
   
   # process results
   my $masked_ranges;

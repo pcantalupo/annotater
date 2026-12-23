@@ -217,6 +217,10 @@ sub run_entropy {
     print $command, "\n";
   }
   `$command`;
+  if ($?) {
+    unlink $filename;
+    $self->throw("blastentropy.pl failed (wait status $?): $command\nResults without entropy: $self->{REPORT}");
+  }
   ($self->{$TEMP_ENTROPYFH}, $self->{$TEMP_ENTROPYFILE}) = ($fh, $filename);
   return $self->{$TEMP_ENTROPYFILE};
 }

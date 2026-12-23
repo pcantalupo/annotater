@@ -2,6 +2,7 @@ use strict;
 use warnings;
 use Test::More; # tests => 12;
 use File::Copy;
+use File::Temp qw/tempdir/;
 
 chdir ("t/Report/");
 
@@ -13,6 +14,7 @@ chdir ("t/Report/");
 
 BEGIN {
   use_ok('Annotator::Report');
+  use_ok('Reann');
 }
 
 my $refseqs = {"viral.1.1.genomic" => "report.wTax.seqs_from_vrs.fa"};
@@ -23,6 +25,44 @@ my $tmp = $ar->run_entropy;
 my $gotHash = `shasum $tmp | cut -f 1 -d ' '`;
 my $expectHash = `shasum report.wTax.BE.tsv| cut -f 1 -d ' '`;
 is( $gotHash, $expectHash, "Entropy added to report.wTax.tsv");
+
+# A failed blastentropy.pl must not pass as an empty report
+{
+  my $bindir = tempdir(CLEANUP => 1);
+  local $ENV{PATH} = "$bindir:$ENV{PATH}";
+  local $ENV{TMPDIR} = tempdir(CLEANUP => 1);
+
+  fake_program("$bindir/segmasker");
+  eval { $ar->run_entropy };
+  like( $@, qr/blastentropy\.pl failed/, "run_entropy dies when segmasker fails");
+  unlink "report.wTax.seqs_from_vrs.fa.index";    # blastentropy.pl removes it only on success
+
+  isnt( system("blastentropy.pl -f nt=missing.fa report.wTax.tsv > /dev/null"), 0, "blastentropy.pl usage error exits nonzero");
+
+  fake_program("$bindir/blastentropy.pl");
+  eval { $ar->run_entropy };
+  like( $@, qr/blastentropy\.pl failed.*Results without entropy: report\.wTax\.tsv/s, "run_entropy dies when blastentropy.pl fails");
+  is_deeply( [glob("$ENV{TMPDIR}/*")], [], "failed run_entropy leaves no temp file");
+
+  # add_entropy deletes the fasta file on success, so give it a copy
+  my $fasta = "$bindir/seqs.fa";
+  copy("report.wTax.seqs_from_vrs.fa", $fasta);
+  my $old = "$bindir/ann.wTax.BE.tsv";
+  copy("report.wTax.BE.tsv", $old);
+  my $ra = bless { prefix => "$bindir/ann", output => "tsv", folder => ".", taxout => "report.wTax.tsv",
+                   dbfastafile => {"viral.1.1.genomic" => $fasta} }, 'Reann';
+  eval { $ra->add_entropy };
+  like( $@, qr/blastentropy\.pl failed/, "add_entropy dies when blastentropy.pl fails");
+  ok( !-e $old, "failed add_entropy leaves no report from an earlier run");
+}
+
+sub fake_program {
+  my ($file) = @_;
+  open (my $fake, ">", $file) or die "Can't write $file: $!\n";
+  print $fake "#!/bin/sh\nexit 1\n";
+  close ($fake);
+  chmod 0755, $file;
+}
 
 
 # Test Baculo filter

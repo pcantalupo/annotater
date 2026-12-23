@@ -45,7 +45,7 @@ $0 -f BLASTDB=FILE [-f ...] [-h -i]
 
 HEREDOC
   print $output;
-  exit;
+  exit 1;
 }
 
 

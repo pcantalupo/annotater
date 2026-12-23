@@ -456,6 +456,7 @@ sub add_entropy {
   if (-e $self->{taxout}) {
     my $ar = Annotator::Report->new(report => $self->{taxout},
                                     refseqs => $refseqs,);
+    unlink $entropyReport;    # if this run fails, a report from an earlier run must not look current
     my $tmp = $ar->run_entropy;
     move ($tmp, $entropyReport);
     #move ($tmp, $self->{taxout});
